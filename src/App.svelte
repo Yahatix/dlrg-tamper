@@ -12,11 +12,16 @@
 
   let open = $state(false);
   let seminare: Seminar[] = $state([]);
-  let filter = $state("BAV2023K3");
+  let filterKurs = $state(1);
+  let filterYear = $state(new Date().getFullYear());
+  let kursId = $derived(`BAV${filterYear}K${filterKurs}`);
   let dlrg_tamper_modal: HTMLDialogElement;
 
   async function openModal() {
     open = true;
+  }
+
+  async function fetchSeminare() {
     if (seminare.length > 0) return;
     const csrf = (
       document.querySelector('input[name="csrf"]') as HTMLInputElement
@@ -24,17 +29,18 @@
     if (!csrf) return;
 
     const res = await fetch(
-      `https://dlrg.net/apps/seminar?page=restAdminUebersicht&action=seminarAdminList&csrf=${csrf}&planungUebersichtFilterJahr=2023&planungUebersichtFilterVergangene=0`,
+      `https://dlrg.net/apps/seminar?page=restAdminUebersicht&action=seminarAdminList&csrf=${csrf}&planungUebersichtFilterJahr=${filterYear}&planungUebersichtFilterVergangene=0`,
       {
         headers: {
           "x-requested-with": "XMLHttpRequest",
         },
       }
     );
+    const kursId = `BAV${filterYear}K${filterKurs}`;
 
     try {
       seminare = ((await res.json()) as Seminar[])
-        .filter((el) => el.lehrgang_nr.includes("BAV2023K3"))
+        .filter((el) => el.lehrgang_nr.includes(kursId))
         .sort((a, b) => +a.id - +b.id);
     } catch (e) {
       console.log(e);
@@ -47,19 +53,21 @@
     absagen: boolean = false,
     zusagen: boolean = false
   ) {
-    const body = new URLSearchParams();
-    body.append("dokumentListeTyp", "xls");
-    body.append("dokumentListeRolleList[]", "1");
+    const body = new URLSearchParams({
+      dokumentListeTyp: "xls",
+      "dokumentListeRolleList[]": "1",
+      dokumentListeTnstatusBestaetigtDurchTeilnehmer: "",
+      dokumentListeTnstatusBestaetigtDurchVerwalter: "",
+      dokumentListeTnstatusBestaetigtDurchGliederung: "",
+      dokumentListeTnstatusBezahlt: "",
+      dokumentListeTnstatusTeilgenommen: "",
+      dokumentListeTnstatusBestanden: "",
+      dokumentListeSortierung: "name",
+    });
+
     if (zusagen) body.append("dokumentListeStatusList[]", "0");
     if (absagen) body.append("dokumentListeStatusList[]", "3");
     if (warteliste) body.append("dokumentListeStatusList[]", "4");
-    body.append("dokumentListeTnstatusBestaetigtDurchTeilnehmer", "");
-    body.append("dokumentListeTnstatusBestaetigtDurchVerwalter", "");
-    body.append("dokumentListeTnstatusBestaetigtDurchGliederung", "");
-    body.append("dokumentListeTnstatusBezahlt", "");
-    body.append("dokumentListeTnstatusTeilgenommen", "");
-    body.append("dokumentListeTnstatusBestanden", "");
-    body.append("dokumentListeSortierung", "name");
 
     const res = await fetch(
       `/apps/seminar?page=loadDokumente&format=pdf&edvnummer=1404003&id=${seminar.id}&noheader=1`,
@@ -96,7 +104,10 @@
         if (!row["Bemerkung"]) {
           row["Bemerkung"] = "";
         }
-        row["Kurs 3 2023"] = seminar.lehrgang_nr.replace("BAV2023K3-", "");
+        row[`Kurs ${filterKurs} ${filterYear}`] = seminar.lehrgang_nr.replace(
+          `${kursId}-`,
+          ""
+        );
         row["Plätze"] = "" + (index + 1);
 
         const colMapping = [
@@ -151,6 +162,14 @@
         const ortMapping = new Map([
           ["74321, Bietigheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
           ["Bietigheim - Bissingen".toLocaleLowerCase(), "Bietigheim"],
+          ["Bietigheim-Biss.".toLocaleLowerCase(), "Bietigheim"],
+          ["Bietigheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
+          [
+            "Bietigheim-Bissingen (Bissingen)".toLocaleLowerCase(),
+            "Bietigheim",
+          ],
+          ["Bietigheim- Bissingen".toLocaleLowerCase(), "Bietigheim"],
+          ["Bieitgheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
           ["Bietigheim Bissingen".toLocaleLowerCase(), "Bietigheim"],
           ["Bietigheim -Bissingen".toLocaleLowerCase(), "Bietigheim"],
           ["Bietigheim-bissingen".toLocaleLowerCase(), "Bietigheim"],
@@ -181,7 +200,8 @@
         delete row["Beitrag12 Termine (Mitglied und Nichtmitglied)"];
 
         return {
-          "Kurs 3 2023": row["Kurs 3 2023"],
+          [`Kurs ${filterKurs} ${filterYear}`]:
+            row[`Kurs ${filterKurs} ${filterYear}`],
           Plätze: row["Plätze"],
           Helferkind: row["Helferkind?"],
           Vorname: row["Vorname"].trim(),
@@ -216,6 +236,7 @@
   }
 
   async function downloadAll() {
+    await fetchSeminare();
     const alleListen =
       (await Promise.all(
         seminare.map((seminar) =>
@@ -239,28 +260,46 @@
 </script>
 
 <div class="dlrg-tamper">
-  <button class="d-btn" onclick={openModal}>Open</button>
+  <button class="btn btn-yellow" onclick={()=>(document.getElementById('dlrg_tamper_modal') as HTMLDialogElement).showModal()}>Utilities</button>
 
-  <dialog class="d-modal" class:d-modal-open={open} bind:this={dlrg_tamper_modal}>
-    <div class="d-modal-box d-relative">
-      {#if seminare.length === 0}<span
-          class="d-loading d-loading-infinity d-loading-lg"
-        ></span>
-      {:else}
-        <button class="d-btn" on:click={downloadAll}>Gesamtliste laden</button>
-        <!-- <SimpleGrid cols={2}>
-        {#each seminare as seminar}
-          <div>
-            {seminar.titel} ({seminar.lehrgang_nr.replace("BAV2023K3-", "")})
-          </div>
-          <Button on:click={() => downloadSeminar(seminar)}>Download</Button>
-        {/each}
-      </SimpleGrid> -->
-      {/if}
-      <div class="d-modal-action d-absolute d-top-10 d-right-10">
+  <dialog
+    class="d-modal"
+    id="dlrg_tamper_modal"
+  >
+    <div class="d-modal-box">
+      <label class="d-form-control w-full max-w-xs">
+        <div class="d-label">
+          <span class="d-label-text">In welchem Jahr sind die Kurse</span>
+        </div>
+        <input
+          type="number"
+          placeholder="In welchem Jahr sind die Kurse"
+          class="d-input d-input-bordered w-full max-w-xs"
+          min={new Date().getFullYear() - 1}
+          bind:value={filterYear}
+        />
+      </label>
+
+      <label class="d-form-control w-full max-w-xs">
+        <div class="d-label">
+          <span class="d-label-text">Kurs nummer 1-3</span>
+        </div>
+        <input
+          type="number"
+          min="1"
+          max="3"
+          placeholder="Kurs nummer 1-3"
+          class="d-input d-input-bordered w-full max-w-xs"
+          bind:value={filterKurs}
+        />
+      </label>
+
+      <button class="d-btn" onclick={downloadAll}>Gesamtliste für {kursId} laden</button>
+
+      <div class="d-modal-action absolute top-10 right-10">
         <form method="dialog">
           <!-- if there is a button in form, it will close the modal -->
-          <button class="d-btn">x</button>
+          <button class="d-btn" onclick={() => (open = false)}>x</button>
         </form>
       </div>
     </div>
