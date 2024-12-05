@@ -1,0 +1,9 @@
+services:
+  tamper:
+    image: httpd:latest
+    container_name: dlrg_tamper
+    restart: unless-stopped
+    volumes:
+      - ./dist:/usr/local/apache2/htdocs/
+    ports:
+      - "8081:80"
