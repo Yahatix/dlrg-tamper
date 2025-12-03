@@ -1,30 +1,33 @@
 {
-  "name": "dlrg-tamper",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "check": "svelte-check --tsconfig ./tsconfig.json"
-  },
-  "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^3.1.1",
-    "@tsconfig/svelte": "^5.0.4",
-    "autoprefixer": "^10.4.19",
-    "csv": "^6.3.9",
-    "daisyui": "^4.12.10",
-    "postcss": "^8.4.39",
-    "postcss-load-config": "^4.0.2",
-    "svelte": "next",
-    "svelte-check": "^3.8.4",
-    "svelte-preprocess": "^6.0.2",
-    "tailwindcss": "^3.4.6",
-    "tslib": "^2.6.3",
-    "typescript": "^5.5.4",
-    "vite": "^5.3.4",
-    "vite-plugin-monkey": "^4.0.6",
-    "xlsx": "^0.18.5"
-  }
+    "name": "dlrg-tamper",
+    "private": true,
+    "version": "0.0.3",
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vite build",
+        "preview": "vite preview",
+        "check": "svelte-check --tsconfig ./tsconfig.json"
+    },
+    "devDependencies": {
+        "@sveltejs/vite-plugin-svelte": "^6.2.1",
+        "@tailwindcss/vite": "^4.1.17",
+        "@tsconfig/svelte": "^5.0.6",
+        "csv": "^6.4.1",
+        "daisyui": "^5.5.5",
+        "svelte": "^5.45.4",
+        "svelte-check": "^4.3.4",
+        "tailwindcss": "^4.1.17",
+        "tslib": "^2.8.1",
+        "typescript": "^5.9.3",
+        "vite": "^7.2.6",
+        "vite-plugin-monkey": "^7.1.5",
+        "xlsx": "^0.18.5"
+    },
+    "pnpm": {
+        "onlyBuiltDependencies": [
+            "esbuild",
+            "@tailwindcss/oxide"
+        ]
+    }
 }

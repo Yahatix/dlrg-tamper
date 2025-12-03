@@ -1,9 +1,20 @@
 services:
-  tamper:
+  dlrg_tamper:
     image: httpd:latest
     container_name: dlrg_tamper
     restart: unless-stopped
     volumes:
       - ./dist:/usr/local/apache2/htdocs/
-    ports:
-      - "8081:80"
+    environment:
+      - ServerName=dlrg-tamper.yahatix.duckdns.org
+    labels:
+      traefik.enable: true
+      traefik.http.routers.dlrg_tamper.entrypoints: websecure
+      traefik.http.routers.dlrg_tamper.rule: Host(`dlrg-tamper.yahatix.duckdns.org`)
+      traefik.http.routers.dlrg_tamper.tls.certresolver: letsencrypt_duckdns
+      traefik.http.services.dlrg_tamper.loadbalancer.server.port: 80
+    networks:
+      - traefik_default
+networks:
+  traefik_default:
+    external: true

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "./app.css";
   import * as XLSX from "xlsx";
   import { parse, stringify } from "csv/browser/esm/sync";
   import { downloadFile } from "./lib/utils";
@@ -7,7 +8,7 @@
     uid: string;
     id: string;
     titel: string;
-    lehrgang_nr: string;
+    lehrgang_nr: string
   }
 
   let open = $state(false);
@@ -15,34 +16,23 @@
   let filterKurs = $state(1);
   let filterYear = $state(new Date().getFullYear());
   let kursId = $derived(`BAV${filterYear}K${filterKurs}`);
-  let dlrg_tamper_modal: HTMLDialogElement;
-
-  async function openModal() {
-    open = true;
-  }
 
   async function fetchSeminare() {
     if (seminare.length > 0) return;
-    const csrf = (
-      document.querySelector('input[name="csrf"]') as HTMLInputElement
-    )?.value;
+
+    const csrf = (document.querySelector('input[name="csrf"]') as HTMLInputElement)?.value;
+
     if (!csrf) return;
 
-    const res = await fetch(
-      `https://dlrg.net/apps/seminar?page=restAdminUebersicht&action=seminarAdminList&csrf=${csrf}&planungUebersichtFilterJahr=${filterYear}&planungUebersichtFilterVergangene=0`,
-      {
-        headers: {
-          "x-requested-with": "XMLHttpRequest",
-        },
-      }
-    );
+    const res = await fetch(`https://dlrg.net/apps/seminar?page=restAdminUebersicht&action=seminarAdminList&csrf=${csrf}&planungUebersichtFilterJahr=${filterYear}&planungUebersichtFilterVergangene=0`, {
+      headers: { "x-requested-with": "XMLHttpRequest" }
+    });
+
     const kursId = `BAV${filterYear}K${filterKurs}`;
 
     try {
-      seminare = ((await res.json()) as Seminar[])
-        .filter((el) => el.lehrgang_nr.includes(kursId))
-        .sort((a, b) => +a.id - +b.id);
-    } catch (e) {
+      seminare = (await res.json() as Seminar[]).filter((el) => el.lehrgang_nr.includes(kursId)).sort((a, b) => +a.id - +b.id);
+    } catch(e) {
       console.log(e);
     }
   }
@@ -62,75 +52,65 @@
       dokumentListeTnstatusBezahlt: "",
       dokumentListeTnstatusTeilgenommen: "",
       dokumentListeTnstatusBestanden: "",
-      dokumentListeSortierung: "name",
+      dokumentListeSortierung: "name"
     });
 
     if (zusagen) body.append("dokumentListeStatusList[]", "0");
     if (absagen) body.append("dokumentListeStatusList[]", "3");
     if (warteliste) body.append("dokumentListeStatusList[]", "4");
 
-    const res = await fetch(
-      `/apps/seminar?page=loadDokumente&format=pdf&edvnummer=1404003&id=${seminar.id}&noheader=1`,
-      {
-        body,
-        method: "POST",
-        headers: {
-          accept:
-            "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-          "content-type": "application/x-www-form-urlencoded",
-        },
+    const res = await fetch(`/apps/seminar?page=loadDokumente&format=pdf&edvnummer=1404003&id=${seminar.id}&noheader=1`, {
+      body,
+      method: "POST",
+      headers: {
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+        "content-type": "application/x-www-form-urlencoded"
       }
-    );
+    });
 
     try {
       const blob = await res.arrayBuffer();
       const workbook = XLSX.read(blob, { type: "buffer" });
       const sheetName = workbook.SheetNames[0];
       const worksheet = workbook.Sheets[sheetName];
-
       // Parse the worksheet data
       const parsedData = XLSX.utils.sheet_to_csv(worksheet);
-
-      let parsedCSV: Record<string, string>[] = parse(parsedData, {
-        columns: true,
-        skip_empty_lines: true,
-      });
+      let parsedCSV: Record<string, string>[] = parse(parsedData, { columns: true, skip_empty_lines: true });
 
       parsedCSV = parsedCSV.map((row, index) => {
         // add missing columns
         if (!row["Helferkind?"]) {
           row["Helferkind?"] = "";
         }
+
         if (!row["Bemerkung"]) {
           row["Bemerkung"] = "";
         }
-        row[`Kurs ${filterKurs} ${filterYear}`] = seminar.lehrgang_nr.replace(
-          `${kursId}-`,
-          ""
-        );
+
+        row[`Kurs ${filterKurs} ${filterYear}`] = seminar.lehrgang_nr.replace(`${kursId}-`, "");
         row["Plätze"] = "" + (index + 1);
 
         const colMapping = [
           [
             "Haben Sie schonmal versucht Ihr Kind bei der DLRG OG Bietigheim-Bissingen zum Schwimmkurs anzumelden und eine Absage bekommen?",
-            "Absage?",
+            "Absage?"
           ],
           [
             "Ist Ihr Kind Mitglied in der DLRG OG Bietigheim-Bissingen?",
-            "Mitglied?",
+            "Mitglied?"
           ],
           [
             "Kommt für Sie auch eine alternative Uhrzeit infrage und wenn ja, welche?",
-            "Alternative Uhrzeit",
+            "Alternative Uhrzeit"
           ],
           [
             'Sind auch Geschwisterkinder auf die Warteliste "angemeldet"?',
-            "Geschwisterkinder?",
+            "Geschwisterkinder?"
           ],
           [
             "Welchen Schwimmkurs hat Ihr Kind schon bei der DLRG OG Bi-Bi belegt?",
-            "Kurs bei DLRG OG Bi-Bi",
-          ],
+            "Kurs bei DLRG OG Bi-Bi"
+          ]
         ];
 
         // change property names
@@ -147,43 +127,89 @@
           ["Seepferdchen Übung", "SeeÜ"],
           ["Anfänger Schwimmkurs", "SK"],
           ["Anfängerschwimmkurs", "SK"],
-          ["Schwimmkurs in den Pfingst- oder Sommerferien ", "Ferien"],
+          [
+            "Schwimmkurs in den Pfingst- oder Sommerferien ",
+            "Ferien"
+          ],
           ["Vorbereitung Juniorretter", "Vorb. JR"],
-          ["noch keinen", "-"],
+          ["noch keinen", "-"]
         ]);
 
-        row["Kurs bei DLRG OG Bi-Bi"] =
-          kursMap.get(row["Kurs bei DLRG OG Bi-Bi"]) ||
-          row["Kurs bei DLRG OG Bi-Bi"];
-        row["Wenn ja: Für welchen Kurs?"] =
-          kursMap.get(row["Wenn ja: Für welchen Kurs?"]) ||
-          row["Wenn ja: Für welchen Kurs?"];
+        row["Kurs bei DLRG OG Bi-Bi"] = kursMap.get(row["Kurs bei DLRG OG Bi-Bi"]) || row["Kurs bei DLRG OG Bi-Bi"];
+        row["Wenn ja: Für welchen Kurs?"] = kursMap.get(row["Wenn ja: Für welchen Kurs?"]) || row["Wenn ja: Für welchen Kurs?"];
 
         const ortMapping = new Map([
-          ["74321, Bietigheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim - Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim-Biss.".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
           [
-            "Bietigheim-Bissingen (Bissingen)".toLocaleLowerCase(),
-            "Bietigheim",
+            ("74321, Bietigheim-Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
           ],
-          ["Bietigheim- Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bieitgheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim -Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim-bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Bietigheim-Bissingen".toLocaleLowerCase(), "Bietigheim"],
-          ["Ludwigsburg (Württemberg)".toLocaleLowerCase(), "Ludwigsburg"],
-          ["Sachsenheim (Württemberg)".toLocaleLowerCase(), "Sachsenheim"],
-          ["Steinheim an der Murr".toLocaleLowerCase(), "Steinheim"],
-          ["Steinheim an Murr".toLocaleLowerCase(), "Steinheim"],
-          ["Vaihingen an der Enz".toLocaleLowerCase(), "Vaihingen Enz"],
-          ["Walheim (Württemberg)".toLocaleLowerCase(), "Walheim"],
+          [
+            ("Bietigheim - Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim-Biss.").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim-Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim-Bissingen (Bissingen)").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim- Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bieitgheim-Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim -Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim-bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Bietigheim-Bissingen").toLocaleLowerCase(),
+            "Bietigheim"
+          ],
+          [
+            ("Ludwigsburg (Württemberg)").toLocaleLowerCase(),
+            "Ludwigsburg"
+          ],
+          [
+            ("Sachsenheim (Württemberg)").toLocaleLowerCase(),
+            "Sachsenheim"
+          ],
+          [
+            ("Steinheim an der Murr").toLocaleLowerCase(),
+            "Steinheim"
+          ],
+          [
+            ("Steinheim an Murr").toLocaleLowerCase(),
+            "Steinheim"
+          ],
+          [
+            ("Vaihingen an der Enz").toLocaleLowerCase(),
+            "Vaihingen Enz"
+          ],
+          [
+            ("Walheim (Württemberg)").toLocaleLowerCase(),
+            "Walheim"
+          ]
         ]);
 
         row.Ort = ortMapping.get(row.Ort.trim().toLowerCase()) || row.Ort;
-
         // delete unused columns
         delete row["Nr"];
         delete row["Anm-Dat"];
@@ -200,8 +226,7 @@
         delete row["Beitrag12 Termine (Mitglied und Nichtmitglied)"];
 
         return {
-          [`Kurs ${filterKurs} ${filterYear}`]:
-            row[`Kurs ${filterKurs} ${filterYear}`],
+          [`Kurs ${filterKurs} ${filterYear}`]: row[`Kurs ${filterKurs} ${filterYear}`],
           Plätze: row["Plätze"],
           Helferkind: row["Helferkind?"],
           Vorname: row["Vorname"].trim(),
@@ -212,6 +237,7 @@
           "Kurs bei DLRG OG Bi-Bi": row["Kurs bei DLRG OG Bi-Bi"],
           Mitglied: row["Mitglied?"],
           Geschwisterkinder: row["Geschwisterkinder?"],
+          "Geschwister selbe Uhrzeit?": row["Ist ein Geschwister Kind zur gleichen Kurszeit angemeldet?"],
           "Alternative Uhrzeit": row["Alternative Uhrzeit"],
           Absage: row["Absage?"],
           "Wenn ja: Wie oft?": row["Wenn ja: Wie oft?"],
@@ -223,12 +249,12 @@
           "E-Mail": row["E-Mail"],
           "Tel (mobil)": row["Tel (mobil)"],
           "Tel (priv)": row["Tel (priv)"],
-          "Tel (Notfall)": row["Tel (Notfall)"],
+          "Tel (Notfall)": row["Tel (Notfall)"]
         };
       });
 
       return parsedCSV;
-    } catch (e) {
+    } catch(e) {
       console.error(e);
       console.error(res);
       return [];
@@ -237,35 +263,33 @@
 
   async function downloadAll() {
     await fetchSeminare();
-    const alleListen =
-      (await Promise.all(
-        seminare.map((seminar) =>
-          fetchTeilnehmerliste(seminar, true, true, true)
-        )
-      )) || [];
-    const addedPadding = alleListen
-      .map((teilnehmerliste, index) => {
-        if (index === alleListen.length - 1) return teilnehmerliste;
 
-        teilnehmerliste.push({});
-        teilnehmerliste.push({});
-        return teilnehmerliste;
-      })
-      .flat();
+    const alleListen = await Promise.all(seminare.map((seminar) => fetchTeilnehmerliste(seminar, true, true, true))) || [];
+
+    const addedPadding = alleListen.map((teilnehmerliste, index) => {
+      if (index === alleListen.length - 1) return teilnehmerliste;
+      teilnehmerliste.push({});
+      teilnehmerliste.push({});
+      return teilnehmerliste;
+    }).flat();
 
     const csv = stringify(addedPadding, { header: true });
     const blob = new Blob([csv]);
+
     downloadFile(blob, "all.csv");
   }
 </script>
 
 <div class="dlrg-tamper">
-  <button class="btn btn-yellow" onclick={()=>(document.getElementById('dlrg_tamper_modal') as HTMLDialogElement).showModal()}>Utilities</button>
-
-  <dialog
-    class="d-modal"
-    id="dlrg_tamper_modal"
+  <button
+    class="btn btn-yellow"
+    onclick={() =>
+      (
+        document.getElementById("dlrg_tamper_modal") as HTMLDialogElement
+      ).showModal()}>Utilities</button
   >
+
+  <dialog class="d-modal" id="dlrg_tamper_modal">
     <div class="d-modal-box">
       <label class="d-form-control w-full max-w-xs">
         <div class="d-label">
@@ -294,7 +318,9 @@
         />
       </label>
 
-      <button class="d-btn" onclick={downloadAll}>Gesamtliste für {kursId} laden</button>
+      <button class="d-btn" onclick={downloadAll}
+        >Gesamtliste für {kursId} laden</button
+      >
 
       <div class="d-modal-action absolute top-10 right-10">
         <form method="dialog">
