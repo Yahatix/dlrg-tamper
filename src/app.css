@@ -1,6 +1,14 @@
-@import 'tailwindcss';
+@import "tailwindcss" prefix(tw);
+
+@plugin "daisyui" {
+    root: ".dlrg-tamper";
+}
 
 dialog[open] {
     border: none !important;
     border-style: none !important;
+}
+
+.collapse {
+    visibility: initial;
 }
