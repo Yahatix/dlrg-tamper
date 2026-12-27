@@ -1,48 +1,136 @@
-# Svelte + TS + Vite
+# dlrg-tamper
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+[![Version](https://img.shields.io/github/v/release/Yahatix/dlrg-tamper?style=flat-square&label=Version)](https://github.com/Yahatix/dlrg-tamper/releases)
+[![Tampermonkey](https://img.shields.io/badge/Tampermonkey-Userscript-2f2f2f?style=flat-square)](https://www.tampermonkey.net/)
+[![dlrg.net](https://img.shields.io/badge/Userscript-f%C3%BCr%20dlrg.net-e30613?style=flat-square)](https://dlrg.net/)
 
-## Recommended IDE Setup
+Ein Userscript für [dlrg.net](https://dlrg.net/), das die Seminarplanung um einen **Utilities**-Button erweitert. Für ein Kursjahr und eine Kursnummer werden alle zugehörigen Seminare abgefragt, die Teilnehmerlisten inklusive Zusagen, Absagen und Warteliste eingesammelt und als **eine aufbereitete CSV-Datei** heruntergeladen.
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+> [!NOTE]
+> Kein offizielles Angebot der DLRG. Das Skript nutzt die interne Weboberfläche von dlrg.net; Änderungen dort können es brechen. Die Nutzung erfolgt auf eigene Verantwortung und sollte mit den Vorgaben deiner Gliederung vereinbar sein.
 
-## Need an official Svelte framework?
+## Inhaltsverzeichnis
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+- [Funktionen](#funktionen)
+- [Installation](#installation)
+- [Benutzung](#benutzung)
+- [Voraussetzungen und Grenzen](#voraussetzungen-und-grenzen)
+- [Datenschutz und Sicherheit](#datenschutz-und-sicherheit)
+- [Entwicklung](#entwicklung)
+- [Fehlerbehebung](#fehlerbehebung)
 
-## Technical considerations
+## Funktionen
 
-**Why use this over SvelteKit?**
+- **Sammel-Export:** alle Seminare eines Kurses (z. B. `BAV2026K1`) in einem Vorgang.
+- **Zusagen, Absagen und Warteliste:** die Teilnehmerlisten werden mit allen drei Status abgefragt.
+- **Aufbereitet für die Weiterverarbeitung:** fortlaufende Platznumerierung, zwei Leerzeilen zwischen Seminaren, vereinheitlichte Spaltennamen, gekürzte Kursnamen und normalisierte Ortsangaben.
+- **Läuft lokal im Browser:** kein eigener Server nötig; die Daten werden aus der bestehenden dlrg.net-Sitzung geladen und im Browser verarbeitet.
 
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
-  `vite dev` and `vite build` wouldn't work in a SvelteKit environment, for example.
+## Installation
 
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
+**Direkt installieren:** [dlrg-tamper.user.js](https://github.com/Yahatix/dlrg-tamper/releases/latest/download/dlrg-tamper.user.js)
 
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
+*Die Screenshots zeigen den Ablauf; die Versionsnummern können inzwischen abweichen.*
 
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
+1. **Tampermonkey installieren**  
+   Installiere die Browsererweiterung [Tampermonkey](https://www.tampermonkey.net/) für Chrome, Edge, Firefox, Safari oder Opera Next.
 
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
+   [<img src="docs/screenshots/tampermonkey-home.png" alt="Tampermonkey-Downloadseite mit Links für Chrome, Microsoft Edge, Firefox, Safari und Opera Next" width="480">](docs/screenshots/tampermonkey-home.png)
 
-**Why include `.vscode/extensions.json`?**
+2. **Userscript installieren**  
+   Öffne den [Installationslink](https://github.com/Yahatix/dlrg-tamper/releases/latest/download/dlrg-tamper.user.js) oder wähle auf der [Release-Seite](https://github.com/Yahatix/dlrg-tamper/releases) das Asset `dlrg-tamper.user.js` aus. Tampermonkey öffnet daraufhin die Installationsansicht.
 
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
+   [<img src="docs/screenshots/github-release.png" alt="GitHub-Release-Seite von dlrg-tamper mit dem Asset dlrg-tamper.user.js" width="680">](docs/screenshots/github-release.png)
 
-**Why enable `allowJs` in the TS template?**
+3. **Installation bestätigen**  
+   Tampermonkey zeigt die Metadaten und den Quellcode des Skripts. Bestätige mit **Install** (bei einer bereits installierten Version mit **Reinstall**).
 
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
+   [<img src="docs/screenshots/tampermonkey-reinstall.png" alt="Tampermonkey-Installationsansicht des Userscripts mit Reinstall- und Cancel-Button" width="640">](docs/screenshots/tampermonkey-reinstall.png)
 
-**Why is HMR not preserving my local component state?**
+Lade anschließend dlrg.net neu. Das Skript ist nur auf `https://dlrg.net/*` aktiv. Zum Aktualisieren einfach den Installationslink erneut öffnen und die Installation bestätigen.
 
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
+## Benutzung
 
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
+1. Auf [dlrg.net](https://dlrg.net/) anmelden und **Seminar → Planung** öffnen.
+2. Oben rechts in der Kopfzeile auf **Utilities** klicken.
+3. Im Dialog das **Jahr** und die **Kursnummer (1–3)** angeben. Die Kurs-ID wird als `BAV<Jahr>K<Kursnummer>` gebildet, zum Beispiel `BAV2026K1`.
+4. Auf **Gesamtliste für BAV… laden** klicken. Der Browser lädt die Datei `all.csv` herunter.
 
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store';
-export default writable(0);
+![DLRG-Seminarplanung mit dem gelben Utilities-Button oben rechts](docs/screenshots/dlrg-utilities.png)
+
+Es werden alle Seminare exportiert, deren Lehrgangsnummer die gewählte Kurs-ID enthält. Die Seminare sind nach ihrer ID sortiert, die Personen innerhalb einer Liste nach Name. Zwischen zwei Seminarlisten stehen zwei leere Zeilen.
+
+### Inhalt der CSV
+
+Jede Datenzeile steht für eine Person. Die Datei enthält folgende Spalten:
+
+| Bereich | Spalten |
+| --- | --- |
+| Kurs | `Kurs <Kursnummer> <Jahr>`, `Plätze` |
+| Person | `Vorname`, `Nachname`, `Geschlecht`, `Alter in J`, `Geb.Dat`, `Helferkind` |
+| Einordnung | `Ort`, `Kurs bei DLRG OG Bi-Bi`, `Mitglied`, `Geschwisterkinder`, `Geschwister selbe Uhrzeit?`, `Alternative Uhrzeit`, `Absage`, `Wenn ja: Wie oft?`, `Wenn ja: Für welchen Kurs?`, `Bemerkung` |
+| Kontakt | `Straße`, `PLZ`, `E-Mail`, `Tel (mobil)`, `Tel (priv)`, `Tel (Notfall)` |
+
+### Aufbereitung
+
+- Die Spalte `Kurs …` enthält die Seminarkennung, also den Teil der Lehrgangsnummer nach `BAV<Jahr>K<Kursnummer>-`.
+- `Plätze` ist eine fortlaufende Nummer innerhalb der jeweiligen Seminarliste.
+- `Geschlecht` wird zu `W` (bei `weiblich`) beziehungsweise `M` (sonst) vereinheitlicht.
+- Kursnamen werden abgekürzt: `Seepferdchen Übung` → `SeeÜ`, `Anfänger Schwimmkurs` / `Anfängerschwimmkurs` → `SK`, `Schwimmkurs in den Pfingst- oder Sommerferien` → `Ferien`, `Vorbereitung Juniorretter` → `Vorb. JR`, `noch keinen` → `-`.
+- Häufige Schreibvarianten von Orten werden zusammengeführt, zum Beispiel `74321, Bietigheim-Bissingen` → `Bietigheim`.
+
+## Voraussetzungen und Grenzen
+
+- Du musst bei dlrg.net angemeldet sein und Zugriff auf **Seminar → Planung** haben. Der Abruf verwendet das CSRF-Token der Seite.
+- Die Kursnummer ist in der Oberfläche auf `1–3` beschränkt. Gefiltert wird über die Kurs-ID `BAV<Jahr>K<Kursnummer>` in der Lehrgangsnummer.
+- Das Skript nutzt die interne Weboberfläche von dlrg.net, keine offizielle API. Umbenennungen von Feldern oder Endpunkten können es unbrauchbar machen.
+- Einige Aufbereitungsregeln (Spaltennamen, Kurskürzel und Ortszuordnung) sowie die fest eingetragene EDV-Nummer im Abruf sind auf die DLRG OG Bietigheim-Bissingen zugeschnitten. Für andere Gliederungen müssen die Zuordnungstabellen und die EDV-Nummer in [`src/App.svelte`](src/App.svelte) angepasst werden.
+
+## Datenschutz und Sicherheit
+
+Das Skript verarbeitet personenbezogene Daten wie Namen, Geburtsdatum, Anschrift, Telefonnummern und E-Mail-Adressen.
+
+- Es gibt kein Backend. Die Daten werden im Browser aus der bestehenden dlrg.net-Sitzung geladen, dort aufbereitet und als `all.csv` gespeichert; das Skript selbst überträgt keine Daten an Dritte.
+- Die exportierte Datei ist eine personenbezogene Datei. Bewahre sie entsprechend den Vorgaben deiner Gliederung auf, gib sie nur an berechtigte Personen weiter und committe sie nicht ins Repository.
+- Bei Fehlern schreibt das Skript Meldungen in die Browser-Konsole.
+
+## Entwicklung
+
+Voraussetzungen: [Node.js](https://nodejs.org/) (`^20.19.0 || >=22.12.0`) und [pnpm](https://pnpm.io/).
+
+```bash
+git clone https://github.com/Yahatix/dlrg-tamper.git
+cd dlrg-tamper
+pnpm install
+pnpm dev
 ```
+
+`pnpm dev` startet den Vite-Dev-Server samt Userscript-Dev-Modus. Öffne die Vite-URL im Browser (standardmäßig `http://127.0.0.1:5173/`), installiere das dort angebotene Dev-Userscript in Tampermonkey und lade dlrg.net neu. Weitere Änderungen werden danach automatisch neu geladen.
+
+| Befehl | Zweck |
+| --- | --- |
+| `pnpm dev` | Vite-Dev-Server mit Userscript-Dev-Modus starten |
+| `pnpm build` | Produktions-Userscript nach `dist/dlrg-tamper.user.js` bauen |
+| `pnpm preview` | Build über Vite Preview ansehen |
+| `pnpm check` | Svelte-/TypeScript-Prüfung ausführen |
+
+Optional stehen eine Nix-Flake und eine devenv-Konfiguration bereit: `nix develop` beziehungsweise `devenv shell`.
+
+### Projektstruktur
+
+- [`src/main.ts`](src/main.ts) – Einstiegspunkt; montiert die Svelte-App in die Navigation von dlrg.net.
+- [`src/App.svelte`](src/App.svelte) – Utilities-Button, Dialog, Abruf der Seminare und XLSX-/CSV-Aufbereitung.
+- [`src/lib/utils.ts`](src/lib/utils.ts) – Download-Helfer.
+- [`src/app.css`](src/app.css) – Tailwind- und daisyUI-Styles.
+- [`vite.config.ts`](vite.config.ts) – Build und Userscript-Metadaten (`@match https://dlrg.net/*`).
+- [`docs/screenshots/`](docs/screenshots/) – Bilder für dieses README.
+
+## Fehlerbehebung
+
+- **Der Utilities-Button fehlt:** dlrg.net neu laden und prüfen, ob Tampermonkey sowie das Userscript aktiviert sind. Das Skript läuft nur auf `https://dlrg.net/*`.
+- **Der Download ist leer:** Prüfen, ob du angemeldet bist und Zugriff auf **Seminar → Planung** hast. Die Browser-Konsole kann weitere Hinweise enthalten.
+- **Nach einem Update fehlt der Button:** Die Reinstallation in Tampermonkey abschließen und die Seite neu laden.
+
+---
+
+Entwickelt von [@Yahatix](https://github.com/Yahatix).

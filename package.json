@@ -1,18 +1,20 @@
 {
     "name": "dlrg-tamper",
     "private": true,
-    "version": "1.0.2",
+    "version": "1.0.3",
     "type": "module",
     "scripts": {
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
-        "check": "svelte-check --tsconfig ./tsconfig.json"
+        "check": "svelte-check --tsconfig ./tsconfig.json && tsc -p tsconfig.node.json --noEmit"
     },
     "devDependencies": {
+        "@sveltejs/ts-content-mapper": "^0.2.2",
         "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "@tailwindcss/vite": "^4.3.5",
         "@tsconfig/svelte": "^5.0.9",
+        "@types/node": "^26.6.12",
         "csv": "^6.6.4",
         "daisyui": "^5.8.3",
         "svelte": "^5.63.0",
@@ -22,6 +24,6 @@
         "typescript": "^7.1.2",
         "vite": "^8.4.6",
         "vite-plugin-monkey": "^8.1.1",
-        "xlsx": "^0.18.5"
+        "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
     }
 }
